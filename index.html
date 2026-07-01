@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VORTEX - Web3 Cyber Landing Page</title>
+    <!-- Stable Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Web3Modal v3 (Latest) -->
+    <script src="https://cdn.jsdelivr.net/npm/@web3modal/ethers5@3.0.0/dist/index.umd.js"></script>
+    <!-- ethers.js v5 -->
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <style>
+        .neon-glow {
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.6), 0 0 20px rgba(168, 85, 247, 0.4);
+        }
+        .neon-border {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.3);
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        .wallet-modal {
+            background: rgba(11, 12, 16, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .loading-spinner {
+            border: 3px solid rgba(168, 85, 247, 0.3);
+            border-top: 3px solid rgba(6, 182, 212, 1);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-[#0b0c10] text-white font-sans antialiased overflow-x-hidden">
+
+    <!-- 1. Navbar -->
+    <nav class="w-full backdrop-blur-md bg-[#0b0c10]/70 border-b border-purple-500/20 fixed top-0 left-0 z-50 px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-500 neon-glow">VORTEX</span>
+        </div>
+        
+        <div class="hidden md:flex items-center gap-8 text-gray-400 font-medium">
+            <a href="#features" class="hover:text-cyan-400 transition-colors">Features</a>
+            <a href="#tokenomics" class="hover:text-cyan-400 transition-colors">Tokenomics</a>
+            <a href="#roadmap" class="hover:text-cyan-400 transition-colors">Roadmap</a>
+            <a href="#faq" class="hover:text-cyan-400 transition-colors">FAQ</a>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <!-- Language Dropdown Selector -->
+            <div class="relative inline-block text-left">
+                <button onclick="toggleLangDropdown()" class="bg-white/5 border border-white/10 hover:border-purple-500 text-sm text-gray-300 font-semibold px-3 py-2 rounded-xl flex items-center gap-2 transition-all cursor-pointer">
+                    🇺🇸 EN 🔻
+                </button>
+                <div id="langDropdown" class="hidden absolute right-0 mt-2 w-36 rounded-xl bg-[#0d0e15] border border-white/10 shadow-xl z-50 overflow-hidden">
+                    <a href="index.html" class="block px-4 py-2 text-sm text-gray-300 hover:bg-purple-600 hover:text-white transition-colors">🇺🇸 English</a>
+                    <a href="ar/index.html" class="block px-4 py-2 text-sm text-gray-300 hover:bg-purple-600 hover:text-white transition-colors">🇱🇾 العربية</a>
+                    <a href="fr/index.html" class="block px-4 py-2 text-sm text-gray-300 hover:bg-purple-600 hover:text-white transition-colors">🇫🇷 Français</a>
+                    <a href="ru/index.html" class="block px-4 py-2 text-sm text-gray-300 hover:bg-purple-600 hover:text-white transition-colors">🇷🇺 Русский</a>
+                </div>
+            </div>
+
+            <!-- Wallet Info Display -->
+            <div id="walletInfo" class="hidden bg-white/5 border border-cyan-500/30 px-4 py-2 rounded-xl text-xs text-gray-300 flex items-center gap-2">
+                <span id="networkName" class="text-cyan-400 font-semibold"></span>
+                <span>|</span>
+                <span id="walletAddress" class="font-mono"></span>
+                <button onclick="disconnectWallet()" class="ml-2 text-red-400 hover:text-red-300 font-bold">✕</button>
+            </div>
+
+            <!-- Connect Wallet Button -->
+            <button onclick="openWeb3Modal()" id="walletBtn" class="bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-black font-bold px-5 py-2.5 rounded-xl transition-all duration-300 transform hover:scale-105 neon-border cursor-pointer text-sm flex items-center gap-2">
+                <span id="btnText">Connect Wallet</span>
+                <span id="btnSpinner" class="hidden loading-spinner"></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 2. Hero Section -->
+    <section class="relative min-h-screen flex flex-col justify-center items-center text-center px-4 pt-24 overflow-hidden">
+        <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="z-10 max-w-4xl space-y-6">
+            <span class="inline-block bg-purple-500/10 text-purple-400 border border-purple-500/30 text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest">
+                The Future of DeFi is Here 🚀
+            </span>
+            
+            <h1 class="text-4xl md:text-7xl font-black tracking-tight leading-tight">
+                Launch Your Next <br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-teal-300 to-purple-500 neon-glow">Web3 Cyber Project</span>
+            </h1>
+
+            <p class="text-gray-400 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
+                A premium, lightning-fast landing page template designed specifically to attract investors to your crypto or memecoin token.
+            </p>
+
+            <div class="pt-4 flex flex-col sm:flex-row justify-center items-center gap-4">
+                <a href="#tokenomics" class="w-full sm:w-auto bg-white text-black font-bold px-8 py-4 rounded-xl hover:bg-gray-200 transition-all text-center">
+                    View Tokenomics
+                </a>
+                <a href="#features" class="w-full sm:w-auto bg-transparent border border-gray-700 hover:border-purple-500 text-gray-300 hover:text-white font-semibold px-8 py-4 rounded-xl transition-all text-center">
+                    Explore Features
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Features Section -->
+    <section id="features" class="py-24 relative px-6 border-t border-purple-500/10 bg-[#0d0e15]">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center space-y-4 mb-16">
+                <h2 class="text-3xl md:text-5xl font-black text-white">Powerful <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-500">Features</span></h2>
+                <p class="text-gray-400 max-w-xl mx-auto">Everything you need to manage and scale your digital assets securely.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="backdrop-blur-md bg-white/[0.02] border border-white/5 hover:border-cyan-500/30 p-8 rounded-2xl transition-all duration-300 hover:-translate-y-2">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 text-2xl mb-6">🔒</div>
+                    <h3 class="text-xl font-bold mb-3 text-white">Military-Grade Security</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">Your funds and smart contracts are protected by decentralized encryption protocols.</p>
+                </div>
+                <!-- Feature 2 -->
+                <div class="backdrop-blur-md bg-white/[0.02] border border-white/5 hover:border-purple-500/30 p-8 rounded-2xl transition-all duration-300 hover:-translate-y-2">
+                    <div class="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400 text-2xl mb-6">⚡</div>
+                    <h3 class="text-xl font-bold mb-3 text-white">Instant Execution</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">Ultra-high network throughput guarantees lightning-fast entry and exit from liquidity pools.</p>
+                </div>
+                <!-- Feature 3 -->
+                <div class="backdrop-blur-md bg-white/[0.02] border border-white/5 hover:border-amber-500/30 p-8 rounded-2xl transition-all duration-300 hover:-translate-y-2">
+                    <div class="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 text-2xl mb-6">🤖</div>
+                    <h3 class="text-xl font-bold mb-3 text-white">AI-Powered Analytics</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">Smart on-chain data tracks whale movements and volume shifts in real-time automatically.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Tokenomics Section -->
+    <section id="tokenomics" class="py-24 relative px-6 border-t border-purple-500/10 bg-[#0b0c10]">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center space-y-4 mb-16">
+                <h2 class="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-cyan-400">Tokenomics</h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div class="space-y-4">
+                    <div class="backdrop-blur-md bg-white/[0.02] border border-white/5 p-5 rounded-2xl flex justify-between items-center">
+                        <div class="flex items-center gap-4">
+                            <div class="w-4 h-4 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.5)]"></div>
+                            <span class="font-bold text-gray-200 text-lg">Public Sale & Presale</span>
+                        </div>
+                        <span class="text-2xl font-black text-cyan-400">50%</span>
+                    </div>
+                    <div class="backdrop-blur-md bg-white/[0.02] border border-white/5 p-5 rounded-2xl flex justify-between items-center">
+                        <div class="flex items-center gap-4">
+                            <div class="w-4 h-4 rounded-full bg-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.5)]"></div>
+                            <span class="font-bold text-gray-200 text-lg">Liquidity Pool</span>
+                        </div>
+                        <span class="text-2xl font-black text-purple-400">30%</span>
+                    </div>
+                    <div class="backdrop-blur-md bg-white/[0.02] border border-white/5 p-5 rounded-2xl flex justify-between items-center">
+                        <div class="flex items-center gap-4">
+                            <div class="w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.5)]"></div>
+                            <span class="font-bold text-gray-200 text-lg">Marketing & Partners</span>
+                        </div>
+                        <span class="text-2xl font-black text-amber-400">10%</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-center relative">
+                    <div class="relative w-64 h-64 rounded-full border-8 border-dashed border-purple-500/40 flex justify-center items-center animate-[spin_40s_linear_infinite]">
+                        <div class="absolute w-52 h-52 rounded-full border-4 border-cyan-400/60 animate-[spin_15s_linear_infinite] [animation-direction:reverse]"></div>
+                        <div class="w-36 h-36 rounded-full bg-[#0b0c10] border border-white/10 z-10 flex flex-col justify-center items-center">
+                            <span class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Total Supply</span>
+                            <span class="text-lg font-black text-white mt-1">1B $VTX</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Roadmap Section -->
+    <section id="roadmap" class="py-24 relative px-6 border-t border-purple-500/10 bg-[#0d0e15]">
+        <div class="max-w-5xl mx-auto">
+            <div class="text-center space-y-4 mb-20">
+                <h2 class="text-3xl md:text-5xl font-black text-white">Roadmap</h2>
+            </div>
+
+            <div class="relative border-l-2 border-purple-500/30 ml-4 md:mr-32 space-y-12">
+                <div class="relative pl-8 group">
+                    <div class="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.8)] z-10"></div>
+                    <div class="backdrop-blur-md bg-white/[0.02] border border-white/5 p-6 rounded-2xl max-w-2xl">
+                        <span class="text-xs font-bold text-green-400 bg-green-500/10 px-3 py-1 rounded-full">Phase 1 - Completed ✅</span>
+                        <h3 class="text-xl font-bold text-white mt-3">Concept & Website Launch</h3>
+                    </div>
+                </div>
+                <div class="relative pl-8 group">
+                    <div class="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)] z-10"></div>
+                    <div class="backdrop-blur-md bg-white/[0.02] border border-white/5 p-6 rounded-2xl max-w-2xl">
+                        <span class="text-xs font-bold text-cyan-400 bg-cyan-500/10 px-3 py-1 rounded-full">Phase 2 - In Progress ⚙️</span>
+                        <h3 class="text-xl font-bold text-white mt-3">Presale & DEX Listing</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. FAQ Section -->
+    <section id="faq" class="py-24 relative px-6 border-t border-purple-500/10 bg-[#0b0c10]">
+        <div class="max-w-3xl mx-auto">
+            <div class="text-center space-y-4 mb-16">
+                <h2 class="text-3xl md:text-5xl font-black text-white">Frequently Asked <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-500">Questions</span></h2>
+                <p class="text-gray-400">Quick answers to important investor questions.</p>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Q1 -->
+                <div class="backdrop-blur-md bg-white/[0.02] border border-white/5 rounded-2xl p-6 cursor-pointer" onclick="toggleFAQ(1)">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-lg text-white">How do I buy $VTX token?</h3>
+                        <span id="icon-1" class="text-cyan-400 text-xl transition-transform duration-300">+</span>
+                    </div>
+                    <p id="ans-1" class="text-gray-400 text-sm mt-4 leading-relaxed hidden">
+                        Connect your wallet using the "Connect Wallet" button, ensure you're on the correct network (Ethereum, Polygon, or BSC), and use the purchase interface to swap your tokens securely.
+                    </p>
+                </div>
+                <!-- Q2 -->
+                <div class="backdrop-blur-md bg-white/[0.02] border border-white/5 rounded-2xl p-6 cursor-pointer" onclick="toggleFAQ(2)">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-lg text-white">Is the liquidity locked?</h3>
+                        <span id="icon-2" class="text-cyan-400 text-xl transition-transform duration-300">+</span>
+                    </div>
+                    <p id="ans-2" class="text-gray-400 text-sm mt-4 leading-relaxed hidden">
+                        Yes, 100% of the initial liquidity will be locked via a certified smart contract for a duration of 2 years to ensure investor rug-pull protection.
+                    </p>
+                </div>
+                <!-- Q3 -->
+                <div class="backdrop-blur-md bg-white/[0.02] border border-white/5 rounded-2xl p-6 cursor-pointer" onclick="toggleFAQ(3)">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-lg text-white">Which networks are supported?</h3>
+                        <span id="icon-3" class="text-cyan-400 text-xl transition-transform duration-300">+</span>
+                    </div>
+                    <p id="ans-3" class="text-gray-400 text-sm mt-4 leading-relaxed hidden">
+                        We support Ethereum Mainnet, Polygon (Matic), and Binance Smart Chain (BSC). You can easily switch networks using your wallet.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. Footer -->
+    <footer class="py-12 border-t border-white/5 bg-[#0d0e15] text-center px-6 text-gray-500 text-sm">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-6">
+            <span class="text-xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-500">VORTEX</span>
+            
+            <div class="flex items-center gap-6 text-lg">
+                <a href="#" class="hover:text-cyan-400 transition-colors">🕊️ Twitter (X)</a>
+                <a href="#" class="hover:text-purple-400 transition-colors">✈️ Telegram</a>
+                <a href="#" class="hover:text-amber-400 transition-colors">📄 Whitepaper</a>
+            </div>
+
+            <p>© 2026 VORTEX. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        // ==================== WEB3MODAL CONFIG ====================
+        const projectId = 'YOUR_PROJECT_ID_HERE'; // احصل على ID من https://cloud.walletconnect.com
+        
+        const chains = [
+            {
+                chainId: 1,
+                name: 'Ethereum',
+                currency: 'ETH',
+                explorerUrl: 'https://etherscan.io',
+                rpcUrl: 'https://eth.llamarpc.com'
+            },
+            {
+                chainId: 137,
+                name: 'Polygon',
+                currency: 'MATIC',
+                explorerUrl: 'https://polygonscan.com',
+                rpcUrl: 'https://polygon-rpc.com'
+            },
+            {
+                chainId: 56,
+                name: 'BSC',
+                currency: 'BNB',
+                explorerUrl: 'https://bscscan.com',
+                rpcUrl: 'https://bsc-dataseed1.binance.org'
+            }
+        ];
+
+        const chainImages = {
+            1: '🔷',
+            137: '🟣',
+            56: '🟡'
+        };
+
+        let currentAccount = null;
+        let currentChainId = null;
+        let web3Modal = null;
+        let provider = null;
+
+        // ==================== INITIALIZE WEB3MODAL ====================
+        async function initWeb3Modal() {
+            try {
+                const { createWeb3Modal, defaultConfig } = window.Web3Modal;
+
+                const metadata = {
+                    name: 'VORTEX',
+                    description: 'Web3 Cyber Landing Page',
+                    url: window.location.href,
+                    icons: ['https://avatars.githubusercontent.com/u/37784886']
+                };
+
+                web3Modal = createWeb3Modal({
+                    ethersConfig: defaultConfig({
+                        metadata,
+                        defaultChainId: 1,
+                        rpcUrl: 'https://eth.llamarpc.com'
+                    }),
+                    chains: chains,
+                    projectId: projectId,
+                    themeMode: 'dark'
+                });
+
+                console.log('✅ Web3Modal initialized successfully');
+            } catch (error) {
+                console.error('❌ Web3Modal initialization error:', error);
+                showNotification('Web3Modal initialization failed', 'error');
+            }
+        }
+
+        // ==================== CONNECT WALLET ====================
+        async function openWeb3Modal() {
+            try {
+                showLoadingState(true);
+                await initWeb3Modal();
+                
+                // فتح Web3Modal
+                const { ModalNetworkController } = window.Web3Modal;
+                web3Modal.open();
+
+                // الانتظار لتوصيل المحفظة
+                setTimeout(() => {
+                    connectWalletFromModal();
+                }, 500);
+
+            } catch (error) {
+                console.error('❌ Web3Modal error:', error);
+                showNotification('Failed to open wallet modal', 'error');
+                showLoadingState(false);
+            }
+        }
+
+        async function connectWalletFromModal() {
+            try {
+                // محاولة الاتصال بـ MetaMask أولاً
+                if (typeof window.ethereum !== 'undefined') {
+                    const accounts = await window.ethereum.request({
+                        method: 'eth_requestAccounts'
+                    });
+
+                    const chainId = await window.ethereum.request({
+                        method: 'eth_chainId'
+                    });
+
+                    currentAccount = accounts[0];
+                    currentChainId = parseInt(chainId, 16);
+
+                    await updateWalletUI();
+                    showNotification('✅ Wallet connected successfully!', 'success');
+                    showLoadingState(false);
+
+                    // Listen for account/chain changes
+                    window.ethereum.on('accountsChanged', handleAccountChanged);
+                    window.ethereum.on('chainChanged', handleChainChanged);
+                } else {
+                    throw new Error('MetaMask not detected');
+                }
+            } catch (error) {
+                console.error('❌ Connection error:', error);
+                showNotification('Failed to connect wallet: ' + error.message, 'error');
+                showLoadingState(false);
+            }
+        }
+
+        // ==================== UPDATE WALLET UI ====================
+        async function updateWalletUI() {
+            try {
+                // إظهار معلومات المحفظة
+                const walletInfo = document.getElementById('walletInfo');
+                const walletAddress = document.getElementById('walletAddress');
+                const networkName = document.getElementById('networkName');
+                const walletBtn = document.getElementById('walletBtn');
+
+                const shortenedAddress = currentAccount.substring(0, 6) + '...' + currentAccount.substring(currentAccount.length - 4);
+                const chainInfo = chains.find(c => c.chainId === currentChainId);
+                const chainEmoji = chainImages[currentChainId] || '⛓️';
+
+                walletAddress.textContent = shortenedAddress;
+                networkName.textContent = `${chainEmoji} ${chainInfo?.name || 'Unknown'}`;
+                
+                walletInfo.classList.remove('hidden');
+                walletBtn.classList.add('hidden');
+
+                // احصل على الرصيد
+                await displayBalance();
+            } catch (error) {
+                console.error('❌ UI update error:', error);
+            }
+        }
+
+        // ==================== GET BALANCE ====================
+        async function displayBalance() {
+            try {
+                if (!currentAccount) return;
+
+                const provider = new ethers.providers.JsonRpcProvider(
+                    chains.find(c => c.chainId === currentChainId)?.rpcUrl
+                );
+
+                const balance = await provider.getBalance(currentAccount);
+                const balanceInEth = ethers.utils.formatEther(balance);
+                
+                console.log(`💰 Balance: ${balanceInEth.substring(0, 8)} ${chains.find(c => c.chainId === currentChainId)?.currency}`);
+            } catch (error) {
+                console.error('❌ Balance fetch error:', error);
+            }
+        }
+
+        // ==================== ACCOUNT CHANGE HANDLER ====================
+        function handleAccountChanged(accounts) {
+            if (accounts.length === 0) {
+                disconnectWallet();
+            } else {
+                currentAccount = accounts[0];
+                updateWalletUI();
+                showNotification('Account changed', 'info');
+            }
+        }
+
+        // ==================== CHAIN CHANGE HANDLER ====================
+        function handleChainChanged(chainId) {
+            currentChainId = parseInt(chainId, 16);
+            updateWalletUI();
+            showNotification('Network changed', 'info');
+        }
+
+        // ==================== DISCONNECT WALLET ====================
+        function disconnectWallet() {
+            currentAccount = null;
+            currentChainId = null;
+
+            document.getElementById('walletInfo').classList.add('hidden');
+            document.getElementById('walletBtn').classList.remove('hidden');
+            
+            if (window.ethereum) {
+                window.ethereum.removeListener('accountsChanged', handleAccountChanged);
+                window.ethereum.removeListener('chainChanged', handleChainChanged);
+            }
+
+            showNotification('Wallet disconnected', 'info');
+        }
+
+        // ==================== UTILITY FUNCTIONS ====================
+        function toggleLangDropdown() {
+            const dropdown = document.getElementById('langDropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        function toggleFAQ(id) {
+            const ans = document.getElementById('ans-' + id);
+            const icon = document.getElementById('icon-' + id);
+            if (ans.classList.contains('hidden')) {
+                ans.classList.remove('hidden');
+                icon.style.transform = 'rotate(45deg)';
+            } else {
+                ans.classList.add('hidden');
+                icon.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        function showLoadingState(isLoading) {
+            const btnText = document.getElementById('btnText');
+            const btnSpinner = document.getElementById('btnSpinner');
+            
+            if (isLoading) {
+                btnText.classList.add('hidden');
+                btnSpinner.classList.remove('hidden');
+            } else {
+                btnText.classList.remove('hidden');
+                btnSpinner.classList.add('hidden');
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            // يمكنك استخدام مكتبة مثل Toast.js أو إنشاء notification custom
+            console.log(`[${type.toUpperCase()}] ${message}`);
+            
+            // تنفيذ بسيط بـ alert (يمكن تحسينه)
+            // alert(message);
+        }
+
+        // Close language dropdown when clicking outside
+        window.onclick = function(event) {
+            if (!event.target.matches('button')) {
+                const dropdown = document.getElementById('langDropdown');
+                if (dropdown && !dropdown.classList.contains('hidden')) {
+                    dropdown.classList.add('hidden');
+                }
+            }
+        };
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            console.log('🚀 VORTEX Web3 Landing Page Loaded');
+        });
+    </script>
+</body>
+</html>
